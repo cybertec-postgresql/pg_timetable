@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -87,8 +89,20 @@ func TestFailedConnect(t *testing.T) {
 	c := config.NewCmdOptions("--connstr='host=fake'", "-c", "pgengine_test")
 	ctx, cancel := context.WithTimeout(context.Background(), pgengine.WaitTime*2)
 	defer cancel()
+	pools := func() int { // running pgxpool background goroutines
+		buf := make([]byte, 1<<20)
+		return strings.Count(string(buf[:runtime.Stack(buf, true)]), "created by github.com/jackc/pgx/v5/pgxpool.NewWithConfig")
+	}
+	before := pools()
 	_, err := pgengine.New(ctx, *c, log.Init(config.LoggingOpts{LogLevel: "panic", LogDBLevel: "none"}))
 	assert.ErrorIs(t, err, ctx.Err())
+	assert.Eventually(t, func() bool { return pools() <= before }, time.Second, 10*time.Millisecond, "connection pool leaked")
+}
+
+func TestInvalidConnString(t *testing.T) {
+	c := config.NewCmdOptions("--connstr=foo", "-c", "pgengine_test")
+	_, err := pgengine.New(context.Background(), *c, log.Init(config.LoggingOpts{LogLevel: "panic", LogDBLevel: "none"}))
+	assert.Error(t, err)
 }
 
 func TestSchedulerFunctions(t *testing.T) {
