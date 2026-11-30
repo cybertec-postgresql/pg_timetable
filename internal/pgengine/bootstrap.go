@@ -23,12 +23,6 @@ import (
 // WaitTime specifies amount of time in seconds to wait before reconnecting to DB
 const WaitTime = 5 * time.Second
 
-// maximum wait time before reconnect attempts
-const maxWaitTime = WaitTime * 16
-
-// create a new exponential backoff to be used in retry attempts
-var backoff = retry.WithCappedDuration(maxWaitTime, retry.NewExponential(WaitTime))
-
 // PgxIface is common interface for every pgx class
 type PgxIface interface {
 	Begin(ctx context.Context) (pgx.Tx, error)
@@ -89,18 +83,24 @@ func New(ctx context.Context, cmdOpts config.CmdOptions, logger log.LoggerHooker
 		chainSignalChan: make(chan ChainSignal, 64),
 	}
 	pge.l.WithField("sid", pge.Getsid()).Info("Starting new session... ")
-	config := pge.getPgxConnConfig()
+	connConfig := pge.getPgxConnConfig()
+	if connConfig == nil {
+		return nil, errors.New("invalid connection string")
+	}
+	if pge.ConfigDb, err = pgxpool.NewWithConfig(ctx, connConfig); err != nil {
+		return nil, err
+	}
+	backoff := retry.WithCappedDuration(16*WaitTime, retry.NewExponential(WaitTime))
 	if err = retry.Do(ctx, backoff, func(ctx context.Context) error {
-		if pge.ConfigDb, err = pgxpool.NewWithConfig(ctx, config); err == nil {
-			err = pge.ConfigDb.Ping(ctx)
+		err := pge.ConfigDb.Ping(ctx)
+		if err == nil {
+			return nil
 		}
-		if err != nil {
-			pge.l.WithError(err).Error("Connection failed")
-			pge.l.Info("Sleeping before reconnecting...")
-			return retry.RetryableError(err)
-		}
-		return nil
+		pge.l.WithError(err).Error("Connection failed")
+		pge.l.Info("Sleeping before reconnecting...")
+		return retry.RetryableError(err)
 	}); err != nil {
+		pge.ConfigDb.Close()
 		return nil, err
 	}
 	pge.l.Info("Database connection established")
