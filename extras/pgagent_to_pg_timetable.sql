@@ -68,11 +68,11 @@ pga_step AS (
 		pga_chain c JOIN pgagent.pga_jobstep js ON c.jobid = js.jstjobid
 ),
 cte_tasks AS (
-	INSERT INTO timetable.task(task_id, chain_id, task_name, task_order, kind, command, database_connection)
+	INSERT INTO timetable.task(task_id, chain_id, task_name, task_order, kind, command, database_connection, live)
 	    SELECT
 	    	task_id, chain_id, jstname, jstorder, jstkind::timetable.command_kind, 
 	    	CASE jstkind WHEN 'SQL' THEN jstcode ELSE sh.shell END,
-	    	jstconnstr
+	    	jstconnstr, jstenabled AS live
 	    FROM
 	    	pga_step, cte_shell sh
 ),
