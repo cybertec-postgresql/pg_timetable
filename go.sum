@@ -26,8 +26,8 @@ github.com/cpuguy83/dockercfg v0.3.2 h1:DlJTyZGBDlXqUZ2Dk2Q3xHs/FtnooJJVaad2S9GK
 github.com/cpuguy83/dockercfg v0.3.2/go.mod h1:sugsbF4//dDlL/i+S+rtpIWp+5h0BHJHfjj5/jFyUJc=
 github.com/creack/pty v1.1.24 h1:bJrF4RRfyJnbTJqzRLHzcGaZK1NeM5kTC9jGgovnR1s=
 github.com/creack/pty v1.1.24/go.mod h1:08sCNb52WyoAwi2QDyzUCTgcvVFhUzewun7wtTfvcwE=
-github.com/cybertec-postgresql/pgx-migrator v1.4.0 h1:KTIUymZFWmrcDwfBlKL81+DC23NKSWCaXCDNl7EHDg8=
-github.com/cybertec-postgresql/pgx-migrator v1.4.0/go.mod h1:sZ1RBTgEaMblugMUO7rrJWh1IfNda9YFTO5cgotBNU0=
+github.com/cybertec-postgresql/pgx-migrator v1.5.0 h1:ITz8FAemzzWNHaOuuSpMn6SFcdMaRSI0+rb3okd/j7k=
+github.com/cybertec-postgresql/pgx-migrator v1.5.0/go.mod h1:Xn0SOe0sdKi1Tk5Ohu+BXvcFZMB3jE9o14YNt9cjM4g=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/distribution/reference v0.6.0 h1:0IXCQ5g4/QMHHkarYzh5l+u8T3t73zM5QvfrDyIgxBk=
 github.com/distribution/reference v0.6.0/go.mod h1:BbU0aIcezP1/5jX/8MP0YiH4SdvB5Y4f/wlDRiLyi3E=
@@ -111,8 +111,6 @@ github.com/opencontainers/image-spec v1.1.1 h1:y0fUlFfIZhPF1W537XOLg0/fcx6zcHCJw
 github.com/opencontainers/image-spec v1.1.1/go.mod h1:qpqAh3Dmcf36wStyyWU+kCeDgrGnAve2nCC8+7h8Q0M=
 github.com/ory/mail/v3 v3.0.1-0.20210418065910-7f033ddea8dc h1:BU12v9x5hvONtYU2R2LnlkxmWSsjzco046NzJLcWMHg=
 github.com/ory/mail/v3 v3.0.1-0.20210418065910-7f033ddea8dc/go.mod h1:vAPEMm1zIQKGmM9hcZTSlOU/CDVCXHGOw6SFxPlSoHw=
-github.com/pashagolub/pgxmock/v3 v3.4.0 h1:87VMr2q7m2+6VzXo4Tsp9kMklGlj6mMN19Hp/bp2Rwo=
-github.com/pashagolub/pgxmock/v3 v3.4.0/go.mod h1:FvCl7xqPbLLI3XohihJ1NzXnikjM3q/NWSixg4t9hrU=
 github.com/pashagolub/pgxmock/v6 v6.0.0 h1:sQtYoJfon6BfGM/cK18qJxMTqHovbkiCxYnzV5ilKKU=
 github.com/pashagolub/pgxmock/v6 v6.0.0/go.mod h1:1UbBpLvVjpzy/+5ulpteheJ22KP8bd8pXRSJ8ax7p7g=
 github.com/pelletier/go-toml/v2 v2.4.3 h1:GTRvJQutkOSftxIFD5xw9aepkYNuPWmVJpffdDPYVpY=

@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/cavaliercoder/grab v2.0.0+incompatible
-	github.com/cybertec-postgresql/pgx-migrator v1.4.0
+	github.com/cybertec-postgresql/pgx-migrator v1.5.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/jessevdk/go-flags v1.6.1
 	github.com/moby/moby/client v0.6.3
