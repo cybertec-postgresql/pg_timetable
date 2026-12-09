@@ -33,7 +33,7 @@ pga_chain AS (
         nextval('timetable.chain_chain_id_seq'::regclass) AS chain_id,
         jobid,
         format('%s @ %s', jobname, jscname) AS jobname,
-        jobhostagent,
+        NULLIF(jobhostagent,'') AS jobhostagent,
         jobenabled,
         schedule
     FROM
