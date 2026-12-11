@@ -156,6 +156,16 @@ func (sch *Scheduler) Run(ctx context.Context) RunStatus {
 	}
 }
 
+// isDraining reports whether termination has started
+func (sch *Scheduler) isDraining() bool {
+	select {
+	case <-sch.draining:
+		return true
+	default:
+		return false
+	}
+}
+
 // drain lets running chains finish within the shutdown timeout, then aborts the rest
 func (sch *Scheduler) drain(workers *sync.WaitGroup, abort context.CancelFunc) {
 	close(sch.draining)

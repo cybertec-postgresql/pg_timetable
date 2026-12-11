@@ -27,9 +27,11 @@ func (c realCommander) CombinedOutput(ctx context.Context, command string, args 
 	cmd := exec.CommandContext(ctx, command, args...)
 	cmd.Stdin = nil
 	if runtime.GOOS != "windows" { // no SIGTERM there, keep the default kill
-		cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
+		cmd.Cancel = func() error {
+			time.AfterFunc(programWaitDelay, func() { _ = cmd.Process.Kill() })
+			return cmd.Process.Signal(syscall.SIGTERM)
+		}
 	}
-	cmd.WaitDelay = programWaitDelay
 	return cmd.CombinedOutput()
 }
 

@@ -75,6 +75,9 @@ func (sch *Scheduler) intervalChainWorker(ctx context.Context, ichains <-chan In
 		default:
 			select {
 			case ichain := <-ichains:
+				if sch.isDraining() {
+					return
+				}
 				if !sch.isValid(ichain) { // chain not in the list of active chains
 					continue
 				}

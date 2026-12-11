@@ -150,6 +150,9 @@ func (sch *Scheduler) chainWorker(ctx context.Context, chains <-chan Chain) {
 		default:
 			select {
 			case chain := <-chains:
+				if sch.isDraining() {
+					return
+				}
 				chainL := sch.l.WithField("chain", chain)
 				chainContext := log.WithLogger(ctx, chainL)
 				if !sch.pgengine.InsertChainRunStatus(ctx, chain.ChainID, chain.MaxInstances) {
