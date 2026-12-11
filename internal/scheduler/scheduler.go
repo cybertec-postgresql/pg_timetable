@@ -14,6 +14,9 @@ import (
 // the main loop period. Should be 60 (sec) for release configuration. Set to 10 (sec) for debug purposes
 const refetchTimeout = 60
 
+// time given to cancelled chains to stop and log their tasks during termination
+var abortTimeout = 2 * programWaitDelay
+
 // the min capacity of chains channels
 const minChannelCapacity = 1024
 
@@ -45,6 +48,7 @@ type Scheduler struct {
 	intervalChainMutex sync.Mutex
 
 	shutdown chan struct{} // closed when shutdown is called
+	draining chan struct{} // closed on termination, workers stop picking up new chains
 	provider *otel.Provider
 	status   RunStatus
 }
@@ -59,6 +63,7 @@ func New(pge *pgengine.PgEngine, logger log.LoggerIface, provider *otel.Provider
 		activeChains:   make(map[int]func()), //holds cancel() functions to stop chains
 		intervalChains: make(map[int]IntervalChain),
 		shutdown:       make(chan struct{}),
+		draining:       make(chan struct{}),
 		provider:       provider,
 		status:         RunningStatus,
 	}
@@ -97,15 +102,15 @@ func (sch *Scheduler) StopChain(ctx context.Context, chainID int) error {
 // There are only two possibilities: dropped connection and cancelled context.
 func (sch *Scheduler) Run(ctx context.Context) RunStatus {
 	// create sleeping workers waiting data on channel
+	// workers outlive ctx to let running chains finish during termination
+	workCtx, abort := context.WithCancel(context.WithoutCancel(ctx))
+	defer abort()
+	var workers sync.WaitGroup
 	for w := 1; w <= sch.Config().Resource.CronWorkers; w++ {
-		workerCtx, cancel := context.WithCancel(ctx)
-		defer cancel()
-		go sch.chainWorker(workerCtx, sch.chainsChan)
+		workers.Go(func() { sch.chainWorker(workCtx, sch.chainsChan) })
 	}
 	for w := 1; w <= sch.Config().Resource.IntervalWorkers; w++ {
-		workerCtx, cancel := context.WithCancel(ctx)
-		defer cancel()
-		go sch.intervalChainWorker(workerCtx, sch.ichainsChan)
+		workers.Go(func() { sch.intervalChainWorker(workCtx, sch.ichainsChan) })
 	}
 	ctx = log.WithLogger(ctx, sch.l)
 
@@ -119,6 +124,7 @@ func (sch *Scheduler) Run(ctx context.Context) RunStatus {
 
 	if sch.Config().Start.Debug { //run blocking notifications receiving
 		sch.pgengine.HandleNotifications(ctx)
+		sch.drain(&workers, abort)
 		return ContextCancelledStatus
 	}
 
@@ -139,6 +145,7 @@ func (sch *Scheduler) Run(ctx context.Context) RunStatus {
 			// pass
 		case <-ctx.Done():
 			sch.status = ContextCancelledStatus
+			sch.drain(&workers, abort)
 		case <-sch.shutdown:
 			sch.status = ShutdownStatus
 			sch.terminateChains()
@@ -146,5 +153,30 @@ func (sch *Scheduler) Run(ctx context.Context) RunStatus {
 		if sch.status != RunningStatus {
 			return sch.status
 		}
+	}
+}
+
+// drain lets running chains finish within the shutdown timeout, then aborts the rest
+func (sch *Scheduler) drain(workers *sync.WaitGroup, abort context.CancelFunc) {
+	close(sch.draining)
+	done := make(chan struct{})
+	go func() {
+		workers.Wait()
+		close(done)
+	}()
+	if timeout := time.Duration(sch.Config().Resource.ShutdownTimeout) * time.Second; timeout > 0 {
+		sch.l.WithField("timeout", timeout).Info("Waiting for running chains to finish...")
+		select {
+		case <-done:
+			return
+		case <-time.After(timeout):
+			sch.l.Warn("Shutdown timeout expired, aborting running chains")
+		}
+	}
+	abort()
+	select {
+	case <-done:
+	case <-time.After(abortTimeout):
+		sch.l.Error("Running chains did not stop in time")
 	}
 }
