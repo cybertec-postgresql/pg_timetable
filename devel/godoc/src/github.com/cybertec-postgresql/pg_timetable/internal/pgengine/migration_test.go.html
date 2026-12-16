@@ -107,76 +107,89 @@
 <span id="L50" class="ln">    50  </span>
 <span id="L51" class="ln">    51  </span>	<span class="comment">// 00876 adds the task_builtin_command_known constraint.</span>
 <span id="L52" class="ln">    52  </span>	assertUnknownBuiltinRejected(t, pge)
-<span id="L53" class="ln">    53  </span>}
-<span id="L54" class="ln">    54  </span>
-<span id="L55" class="ln">    55  </span>func assertUnknownBuiltinRejected(t *testing.T, pge *pgengine.PgEngine) {
-<span id="L56" class="ln">    56  </span>	t.Helper()
-<span id="L57" class="ln">    57  </span>	ctx := context.Background()
-<span id="L58" class="ln">    58  </span>	_, err := pge.ConfigDb.Exec(ctx, &#34;SELECT timetable.add_job(&#39;typo-builtin&#39;, &#39;* * * * *&#39;, &#39;Slep&#39;, &#39;5&#39;, &#39;BUILTIN&#39;)&#34;)
-<span id="L59" class="ln">    59  </span>	var pgErr *pgconn.PgError
-<span id="L60" class="ln">    60  </span>	require.True(t, errors.As(err, &amp;pgErr), &#34;expected a PostgreSQL error, got %v&#34;, err)
-<span id="L61" class="ln">    61  </span>	assert.Equal(t, &#34;23514&#34;, pgErr.Code)
-<span id="L62" class="ln">    62  </span>	assert.Contains(t, pgErr.Message, `task_builtin_command_known`)
-<span id="L63" class="ln">    63  </span>	<span class="comment">// every command the scheduler handles must be accepted, so SQL and Go lists stay in sync</span>
-<span id="L64" class="ln">    64  </span>	for name := range scheduler.BuiltinTasks {
-<span id="L65" class="ln">    65  </span>		_, err = pge.ConfigDb.Exec(ctx, &#34;SELECT timetable.add_job($1, &#39;* * * * *&#39;, $1, NULL, &#39;BUILTIN&#39;)&#34;, name)
-<span id="L66" class="ln">    66  </span>		assert.NoError(t, err, &#34;BUILTIN command %s must be accepted by task_builtin_command_known&#34;, name)
-<span id="L67" class="ln">    67  </span>		_, _ = pge.ConfigDb.Exec(ctx, &#34;SELECT timetable.delete_job($1)&#34;, name)
-<span id="L68" class="ln">    68  </span>	}
-<span id="L69" class="ln">    69  </span>}
-<span id="L70" class="ln">    70  </span>
-<span id="L71" class="ln">    71  </span>func assertScalarParameterRejected(t *testing.T, pge *pgengine.PgEngine) {
-<span id="L72" class="ln">    72  </span>	t.Helper()
-<span id="L73" class="ln">    73  </span>	ctx := context.Background()
-<span id="L74" class="ln">    74  </span>	var chainID int64
-<span id="L75" class="ln">    75  </span>	require.NoError(t, pge.ConfigDb.QueryRow(ctx,
-<span id="L76" class="ln">    76  </span>		&#34;SELECT timetable.add_job(&#39;scalar-param&#39;, &#39;* * * * *&#39;, &#39;SELECT $1&#39;, &#39;[\&#34;ok\&#34;]&#39;)&#34;).Scan(&amp;chainID))
-<span id="L77" class="ln">    77  </span>	defer func() { _, _ = pge.ConfigDb.Exec(ctx, &#34;SELECT timetable.delete_job(&#39;scalar-param&#39;)&#34;) }()
-<span id="L78" class="ln">    78  </span>	_, err := pge.ConfigDb.Exec(ctx,
-<span id="L79" class="ln">    79  </span>		`UPDATE timetable.parameter p SET value = &#39;&#34;ok&#34;&#39; FROM timetable.task t
-<span id="L80" class="ln">    80  </span>		 WHERE p.task_id = t.task_id AND t.chain_id = $1`, chainID)
-<span id="L81" class="ln">    81  </span>	var pgErr *pgconn.PgError
-<span id="L82" class="ln">    82  </span>	require.True(t, errors.As(err, &amp;pgErr), &#34;expected a PostgreSQL error, got %v&#34;, err)
-<span id="L83" class="ln">    83  </span>	assert.Equal(t, &#34;23514&#34;, pgErr.Code)
-<span id="L84" class="ln">    84  </span>}
-<span id="L85" class="ln">    85  </span>
-<span id="L86" class="ln">    86  </span><span class="comment">// TestCronSplitToArraysUnknownValue checks the function created by cron.sql on a fresh install.</span>
-<span id="L87" class="ln">    87  </span>func TestCronSplitToArraysUnknownValue(t *testing.T) {
-<span id="L88" class="ln">    88  </span>	container, cleanup := testutils.SetupPostgresContainer(t)
-<span id="L89" class="ln">    89  </span>	defer cleanup()
-<span id="L90" class="ln">    90  </span>	assertCronSplitRejectsValue(t, container.Engine)
-<span id="L91" class="ln">    91  </span>}
-<span id="L92" class="ln">    92  </span>
-<span id="L93" class="ln">    93  </span><span class="comment">// assertCronSplitRejectsValue expects the &#34;not recognized&#34; exception, not the</span>
-<span id="L94" class="ln">    94  </span><span class="comment">// 42725 error the old `text + text` hint raised.</span>
-<span id="L95" class="ln">    95  </span>func assertCronSplitRejectsValue(t *testing.T, pge *pgengine.PgEngine) {
-<span id="L96" class="ln">    96  </span>	t.Helper()
-<span id="L97" class="ln">    97  </span>	_, err := pge.ConfigDb.Exec(context.Background(), &#34;SELECT timetable.cron_split_to_arrays(&#39;foo * * * *&#39;)&#34;)
-<span id="L98" class="ln">    98  </span>	var pgErr *pgconn.PgError
-<span id="L99" class="ln">    99  </span>	require.True(t, errors.As(err, &amp;pgErr), &#34;expected a PostgreSQL error, got %v&#34;, err)
-<span id="L100" class="ln">   100  </span>	assert.Equal(t, &#34;P0001&#34;, pgErr.Code)
-<span id="L101" class="ln">   101  </span>	assert.Equal(t, `Value (&#34;foo&#34;) not recognized`, pgErr.Message)
-<span id="L102" class="ln">   102  </span>	assert.Contains(t, pgErr.Hint, &#34;fields separated by space or tab. Values allowed&#34;)
-<span id="L103" class="ln">   103  </span>}
-<span id="L104" class="ln">   104  </span>func TestExecuteMigrationScript(t *testing.T) {
-<span id="L105" class="ln">   105  </span>	assert.Error(t, pgengine.ExecuteMigrationScript(context.Background(), nil, &#34;foo&#34;), &#34;File does not exist&#34;)
-<span id="L106" class="ln">   106  </span>}
-<span id="L107" class="ln">   107  </span>
-<span id="L108" class="ln">   108  </span>func TestInitMigrator(t *testing.T) {
-<span id="L109" class="ln">   109  </span>	container, cleanup := testutils.SetupPostgresContainer(t)
-<span id="L110" class="ln">   110  </span>	defer cleanup()
-<span id="L111" class="ln">   111  </span>	pgengine.Migrations = func() migrator.Option {
-<span id="L112" class="ln">   112  </span>		return migrator.Migrations()
-<span id="L113" class="ln">   113  </span>	}
-<span id="L114" class="ln">   114  </span>
-<span id="L115" class="ln">   115  </span>	ctx := context.Background()
-<span id="L116" class="ln">   116  </span>	pge := container.Engine
-<span id="L117" class="ln">   117  </span>	err := pge.MigrateDb(ctx)
-<span id="L118" class="ln">   118  </span>	assert.Error(t, err, &#34;Empty migrations&#34;)
-<span id="L119" class="ln">   119  </span>	_, err = pge.CheckNeedMigrateDb(ctx)
-<span id="L120" class="ln">   120  </span>	assert.Error(t, err, &#34;Empty migrations&#34;)
-<span id="L121" class="ln">   121  </span>}
-<span id="L122" class="ln">   122  </span>
+<span id="L53" class="ln">    53  </span>
+<span id="L54" class="ln">    54  </span>	<span class="comment">// 00901 drops the vendored JSON Schema validator.</span>
+<span id="L55" class="ln">    55  </span>	assertJSONSchemaFunctionsDropped(t, pge)
+<span id="L56" class="ln">    56  </span>}
+<span id="L57" class="ln">    57  </span>
+<span id="L58" class="ln">    58  </span>func assertJSONSchemaFunctionsDropped(t *testing.T, pge *pgengine.PgEngine) {
+<span id="L59" class="ln">    59  </span>	t.Helper()
+<span id="L60" class="ln">    60  </span>	for _, fn := range []string{&#34;validate_json_schema(jsonb, jsonb, jsonb)&#34;, &#34;_validate_json_schema_type(text, jsonb)&#34;} {
+<span id="L61" class="ln">    61  </span>		var exists bool
+<span id="L62" class="ln">    62  </span>		require.NoError(t, pge.ConfigDb.QueryRow(context.Background(),
+<span id="L63" class="ln">    63  </span>			&#34;SELECT to_regprocedure(&#39;timetable.&#39; || $1) IS NOT NULL&#34;, fn).Scan(&amp;exists))
+<span id="L64" class="ln">    64  </span>		assert.False(t, exists, &#34;timetable.%s must not exist&#34;, fn)
+<span id="L65" class="ln">    65  </span>	}
+<span id="L66" class="ln">    66  </span>}
+<span id="L67" class="ln">    67  </span>
+<span id="L68" class="ln">    68  </span>func assertUnknownBuiltinRejected(t *testing.T, pge *pgengine.PgEngine) {
+<span id="L69" class="ln">    69  </span>	t.Helper()
+<span id="L70" class="ln">    70  </span>	ctx := context.Background()
+<span id="L71" class="ln">    71  </span>	_, err := pge.ConfigDb.Exec(ctx, &#34;SELECT timetable.add_job(&#39;typo-builtin&#39;, &#39;* * * * *&#39;, &#39;Slep&#39;, &#39;5&#39;, &#39;BUILTIN&#39;)&#34;)
+<span id="L72" class="ln">    72  </span>	var pgErr *pgconn.PgError
+<span id="L73" class="ln">    73  </span>	require.True(t, errors.As(err, &amp;pgErr), &#34;expected a PostgreSQL error, got %v&#34;, err)
+<span id="L74" class="ln">    74  </span>	assert.Equal(t, &#34;23514&#34;, pgErr.Code)
+<span id="L75" class="ln">    75  </span>	assert.Contains(t, pgErr.Message, `task_builtin_command_known`)
+<span id="L76" class="ln">    76  </span>	<span class="comment">// every command the scheduler handles must be accepted, so SQL and Go lists stay in sync</span>
+<span id="L77" class="ln">    77  </span>	for name := range scheduler.BuiltinTasks {
+<span id="L78" class="ln">    78  </span>		_, err = pge.ConfigDb.Exec(ctx, &#34;SELECT timetable.add_job($1, &#39;* * * * *&#39;, $1, NULL, &#39;BUILTIN&#39;)&#34;, name)
+<span id="L79" class="ln">    79  </span>		assert.NoError(t, err, &#34;BUILTIN command %s must be accepted by task_builtin_command_known&#34;, name)
+<span id="L80" class="ln">    80  </span>		_, _ = pge.ConfigDb.Exec(ctx, &#34;SELECT timetable.delete_job($1)&#34;, name)
+<span id="L81" class="ln">    81  </span>	}
+<span id="L82" class="ln">    82  </span>}
+<span id="L83" class="ln">    83  </span>
+<span id="L84" class="ln">    84  </span>func assertScalarParameterRejected(t *testing.T, pge *pgengine.PgEngine) {
+<span id="L85" class="ln">    85  </span>	t.Helper()
+<span id="L86" class="ln">    86  </span>	ctx := context.Background()
+<span id="L87" class="ln">    87  </span>	var chainID int64
+<span id="L88" class="ln">    88  </span>	require.NoError(t, pge.ConfigDb.QueryRow(ctx,
+<span id="L89" class="ln">    89  </span>		&#34;SELECT timetable.add_job(&#39;scalar-param&#39;, &#39;* * * * *&#39;, &#39;SELECT $1&#39;, &#39;[\&#34;ok\&#34;]&#39;)&#34;).Scan(&amp;chainID))
+<span id="L90" class="ln">    90  </span>	defer func() { _, _ = pge.ConfigDb.Exec(ctx, &#34;SELECT timetable.delete_job(&#39;scalar-param&#39;)&#34;) }()
+<span id="L91" class="ln">    91  </span>	_, err := pge.ConfigDb.Exec(ctx,
+<span id="L92" class="ln">    92  </span>		`UPDATE timetable.parameter p SET value = &#39;&#34;ok&#34;&#39; FROM timetable.task t
+<span id="L93" class="ln">    93  </span>		 WHERE p.task_id = t.task_id AND t.chain_id = $1`, chainID)
+<span id="L94" class="ln">    94  </span>	var pgErr *pgconn.PgError
+<span id="L95" class="ln">    95  </span>	require.True(t, errors.As(err, &amp;pgErr), &#34;expected a PostgreSQL error, got %v&#34;, err)
+<span id="L96" class="ln">    96  </span>	assert.Equal(t, &#34;23514&#34;, pgErr.Code)
+<span id="L97" class="ln">    97  </span>}
+<span id="L98" class="ln">    98  </span>
+<span id="L99" class="ln">    99  </span><span class="comment">// TestCronSplitToArraysUnknownValue checks the function created by cron.sql on a fresh install.</span>
+<span id="L100" class="ln">   100  </span>func TestCronSplitToArraysUnknownValue(t *testing.T) {
+<span id="L101" class="ln">   101  </span>	container, cleanup := testutils.SetupPostgresContainer(t)
+<span id="L102" class="ln">   102  </span>	defer cleanup()
+<span id="L103" class="ln">   103  </span>	assertCronSplitRejectsValue(t, container.Engine)
+<span id="L104" class="ln">   104  </span>}
+<span id="L105" class="ln">   105  </span>
+<span id="L106" class="ln">   106  </span><span class="comment">// assertCronSplitRejectsValue expects the &#34;not recognized&#34; exception, not the</span>
+<span id="L107" class="ln">   107  </span><span class="comment">// 42725 error the old `text + text` hint raised.</span>
+<span id="L108" class="ln">   108  </span>func assertCronSplitRejectsValue(t *testing.T, pge *pgengine.PgEngine) {
+<span id="L109" class="ln">   109  </span>	t.Helper()
+<span id="L110" class="ln">   110  </span>	_, err := pge.ConfigDb.Exec(context.Background(), &#34;SELECT timetable.cron_split_to_arrays(&#39;foo * * * *&#39;)&#34;)
+<span id="L111" class="ln">   111  </span>	var pgErr *pgconn.PgError
+<span id="L112" class="ln">   112  </span>	require.True(t, errors.As(err, &amp;pgErr), &#34;expected a PostgreSQL error, got %v&#34;, err)
+<span id="L113" class="ln">   113  </span>	assert.Equal(t, &#34;P0001&#34;, pgErr.Code)
+<span id="L114" class="ln">   114  </span>	assert.Equal(t, `Value (&#34;foo&#34;) not recognized`, pgErr.Message)
+<span id="L115" class="ln">   115  </span>	assert.Contains(t, pgErr.Hint, &#34;fields separated by space or tab. Values allowed&#34;)
+<span id="L116" class="ln">   116  </span>}
+<span id="L117" class="ln">   117  </span>func TestExecuteMigrationScript(t *testing.T) {
+<span id="L118" class="ln">   118  </span>	assert.Error(t, pgengine.ExecuteMigrationScript(context.Background(), nil, &#34;foo&#34;), &#34;File does not exist&#34;)
+<span id="L119" class="ln">   119  </span>}
+<span id="L120" class="ln">   120  </span>
+<span id="L121" class="ln">   121  </span>func TestInitMigrator(t *testing.T) {
+<span id="L122" class="ln">   122  </span>	container, cleanup := testutils.SetupPostgresContainer(t)
+<span id="L123" class="ln">   123  </span>	defer cleanup()
+<span id="L124" class="ln">   124  </span>	pgengine.Migrations = func() migrator.Option {
+<span id="L125" class="ln">   125  </span>		return migrator.Migrations()
+<span id="L126" class="ln">   126  </span>	}
+<span id="L127" class="ln">   127  </span>
+<span id="L128" class="ln">   128  </span>	ctx := context.Background()
+<span id="L129" class="ln">   129  </span>	pge := container.Engine
+<span id="L130" class="ln">   130  </span>	err := pge.MigrateDb(ctx)
+<span id="L131" class="ln">   131  </span>	assert.Error(t, err, &#34;Empty migrations&#34;)
+<span id="L132" class="ln">   132  </span>	_, err = pge.CheckNeedMigrateDb(ctx)
+<span id="L133" class="ln">   133  </span>	assert.Error(t, err, &#34;Empty migrations&#34;)
+<span id="L134" class="ln">   134  </span>}
+<span id="L135" class="ln">   135  </span>
 </pre><p></p>
 
 <div id="footer">
