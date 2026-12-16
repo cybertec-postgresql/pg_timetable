@@ -50,6 +50,19 @@ func TestMigrations(t *testing.T) {
 
 	// 00876 adds the task_builtin_command_known constraint.
 	assertUnknownBuiltinRejected(t, pge)
+
+	// 00901 drops the vendored JSON Schema validator.
+	assertJSONSchemaFunctionsDropped(t, pge)
+}
+
+func assertJSONSchemaFunctionsDropped(t *testing.T, pge *pgengine.PgEngine) {
+	t.Helper()
+	for _, fn := range []string{"validate_json_schema(jsonb, jsonb, jsonb)", "_validate_json_schema_type(text, jsonb)"} {
+		var exists bool
+		require.NoError(t, pge.ConfigDb.QueryRow(context.Background(),
+			"SELECT to_regprocedure('timetable.' || $1) IS NOT NULL", fn).Scan(&exists))
+		assert.False(t, exists, "timetable.%s must not exist", fn)
+	}
 }
 
 func assertUnknownBuiltinRejected(t *testing.T, pge *pgengine.PgEngine) {

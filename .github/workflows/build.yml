@@ -139,7 +139,6 @@ jobs:
           --source internal/pgengine/sql/init.sql \
           --source internal/pgengine/sql/cron.sql \
           --source internal/pgengine/sql/ddl.sql \
-          --source internal/pgengine/sql/json_schema.sql \
           --source internal/pgengine/sql/job_functions.sql
         pgcov report --format=lcov --output sql.lcov
 

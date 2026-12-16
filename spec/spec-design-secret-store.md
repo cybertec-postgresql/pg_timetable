@@ -466,7 +466,7 @@ verifying the implementation against this contract.
   `internal/pgengine/sql/ddl.sql` and
   `internal/pgengine/sql/migrations/00820.sql`, with identical object
   definitions. A migration alone is insufficient: `ExecuteSchemaScripts`
-  runs `{init, cron, ddl, json_schema, job_functions}` only when the
+  runs `{init, cron, ddl, job_functions}` only when the
   `timetable` schema is absent, and `sql/init.sql` seeds
   `timetable.migration` with every version through the current release — so
   on a fresh database `NeedUpgrade` is false and the new migration never
