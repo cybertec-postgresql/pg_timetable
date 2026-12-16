@@ -39,6 +39,8 @@ Resource:
                                                    milliseconds
       --task-timeout=                              Abort any task within a chain that takes more than the specified number
                                                    of milliseconds
+      --shutdown-timeout=                          Number of seconds to wait for running chains to finish on termination,
+                                                   0 aborts them immediately (default: 0) [$PGTT_SHUTDOWNTIMEOUT]
 
 REST:
       --rest-port=                                 REST API port (default: 0) [$PGTT_RESTPORT]

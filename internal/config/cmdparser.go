@@ -35,6 +35,7 @@ type ResourceOpts struct {
 	IntervalWorkers int `long:"interval-workers" mapstructure:"interval-workers" description:"Number of parallel workers for interval chains" default:"16"`
 	ChainTimeout    int `long:"chain-timeout" mapstructure:"chain-timeout" description:"Abort any chain that takes more than the specified number of milliseconds"`
 	TaskTimeout     int `long:"task-timeout" mapstructure:"task-timeout" description:"Abort any task within a chain that takes more than the specified number of milliseconds"`
+	ShutdownTimeout int `long:"shutdown-timeout" mapstructure:"shutdown-timeout" description:"Number of seconds to wait for running chains to finish on termination, 0 aborts them immediately" env:"PGTT_SHUTDOWNTIMEOUT" default:"0"`
 }
 
 // RestAPIOpts fot internal web server impleenting REST API

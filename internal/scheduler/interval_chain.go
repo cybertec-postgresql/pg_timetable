@@ -70,9 +70,14 @@ func (sch *Scheduler) intervalChainWorker(ctx context.Context, ichains <-chan In
 		select {
 		case <-ctx.Done(): //check context with high priority
 			return
+		case <-sch.draining:
+			return
 		default:
 			select {
 			case ichain := <-ichains:
+				if sch.isDraining() {
+					return
+				}
 				if !sch.isValid(ichain) { // chain not in the list of active chains
 					continue
 				}
@@ -97,6 +102,8 @@ func (sch *Scheduler) intervalChainWorker(ctx context.Context, ichains <-chan In
 					go sch.reschedule(chainContext, ichain)
 				}
 			case <-ctx.Done():
+				return
+			case <-sch.draining:
 				return
 			}
 		}
