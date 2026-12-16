@@ -41,9 +41,7 @@ func TestInitAndTestConfigDBConnection(t *testing.T) {
 
 	t.Run("Check timetable functions", func(t *testing.T) {
 		var oid int
-		funcNames := []string{"_validate_json_schema_type(text, jsonb)",
-			"validate_json_schema(jsonb, jsonb, jsonb)",
-			"add_task(timetable.command_kind, TEXT, BIGINT, DOUBLE PRECISION)",
+		funcNames := []string{"add_task(timetable.command_kind, TEXT, BIGINT, DOUBLE PRECISION)",
 			"add_job(TEXT, timetable.cron, TEXT, JSONB, timetable.command_kind, TEXT, INTEGER, BOOLEAN, BOOLEAN, BOOLEAN, BOOLEAN, TEXT)",
 			"is_cron_in_time(timetable.cron, timestamptz)"}
 		for _, funcName := range funcNames {
@@ -51,6 +49,10 @@ func TestInitAndTestConfigDBConnection(t *testing.T) {
 			assert.NoError(t, err, fmt.Sprintf("Query for %s existence failed", funcName))
 			assert.NotEqual(t, pgengine.InvalidOid, oid, fmt.Sprintf("timetable.%s function doesn't exist", funcName))
 		}
+	})
+
+	t.Run("Check JSON Schema validator is not installed", func(t *testing.T) {
+		assertJSONSchemaFunctionsDropped(t, pge)
 	})
 
 	t.Run("Check timetable.cron type input", func(t *testing.T) {

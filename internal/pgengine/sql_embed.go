@@ -16,6 +16,3 @@ var sqlDDL string
 
 //go:embed sql/job_functions.sql
 var sqlJobFunctions string
-
-//go:embed sql/json_schema.sql
-var sqlJSONSchema string
