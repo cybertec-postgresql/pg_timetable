@@ -76,6 +76,10 @@ func (pge *PgEngine) CopyFromProgram(ctx context.Context, sql string, cmd string
 		return -1, err
 	}
 	res, err := dbconn.Conn().PgConn().CopyFrom(ctx, outPipe, sql)
+	if err != nil {
+		// nobody reads the rest of the output, so stop the program instead of waiting for it forever
+		_ = outPipe.Close()
+	}
 	waitErr := c.Wait()
 	return res.RowsAffected(), errors.Join(waitErr, err)
 }
