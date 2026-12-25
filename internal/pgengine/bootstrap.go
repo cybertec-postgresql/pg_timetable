@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/cybertec-postgresql/pg_timetable/internal/config"
@@ -54,7 +55,7 @@ type PgEngine struct {
 	// NOTIFY messages passed verification are pushed to this channel
 	chainSignalChan chan ChainSignal
 	sid             int32
-	logTypeOID      uint32
+	logTypeOID      atomic.Uint32
 }
 
 // Getsid returns the pseudo-random session ID to use for the session identification.
@@ -159,10 +160,12 @@ func (pge *PgEngine) getPgxConnConfig() *pgxpool.Config {
 		}
 
 		_, err = pgconn.Exec(ctx, "LISTEN "+quoteIdent(pge.ClientName))
-		if pge.logTypeOID == InvalidOid {
-			err = pgconn.QueryRow(ctx, "select coalesce(to_regtype('timetable.log_type')::oid, 0)").Scan(&pge.logTypeOID)
+		logTypeOID := pge.logTypeOID.Load()
+		if logTypeOID == InvalidOid {
+			err = pgconn.QueryRow(ctx, "select coalesce(to_regtype('timetable.log_type')::oid, 0)").Scan(&logTypeOID)
+			pge.logTypeOID.Store(logTypeOID)
 		}
-		pgconn.TypeMap().RegisterType(&pgtype.Type{Name: "timetable.log_type", OID: pge.logTypeOID, Codec: &pgtype.EnumCodec{}})
+		pgconn.TypeMap().RegisterType(&pgtype.Type{Name: "timetable.log_type", OID: logTypeOID, Codec: &pgtype.EnumCodec{}})
 		return err
 	}
 	// reset session before returning connection to the pool
