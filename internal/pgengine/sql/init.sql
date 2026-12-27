@@ -35,4 +35,5 @@ VALUES
     (19, '00850 Fix error hint in timetable.cron_split_to_arrays'),
     (20, '00870 Check parameter value shape'),
     (21, '00876 Reject unknown BUILTIN command names'),
-    (22, '00901 Drop timetable.validate_json_schema');
+    (22, '00901 Drop timetable.validate_json_schema'),
+    (23, '00905 Fix Sundays and clock changes in timetable.cron_runs');
