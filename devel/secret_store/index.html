@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1624,9 +1624,7 @@ looked up is inside <code>timetable.resolve_secret()</code> at call time.</p>
 <p>The table and function definitions appear via the <code>ddl.sql</code> pymdownx
 snippet above. In summary:</p>
 <ul>
-<li><code>timetable.secret(client_name TEXT NOT NULL, secret_name TEXT NOT NULL,
-  value_enc BYTEA NOT NULL, created_at / updated_at TIMESTAMPTZ NOT NULL
-  DEFAULT now(), updated_by TEXT NOT NULL DEFAULT session_user)</code>.
+<li><code>timetable.secret(client_name TEXT NOT NULL, secret_name TEXT NOT NULL, value_enc BYTEA NOT NULL, created_at / updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_by TEXT NOT NULL DEFAULT session_user)</code>.
   <code>PRIMARY KEY (client_name, secret_name)</code> — no surrogate <code>secret_id</code>.
   <code>CHECK (secret_name ~ '^[A-Za-z0-9_.-]+$')</code>. <code>REVOKE ALL FROM PUBLIC</code>;
   no default grants to other roles.</li>
@@ -1634,8 +1632,7 @@ snippet above. In summary:</p>
   <code>updated_at</code> / <code>updated_by</code> so manual <code>UPDATE</code>s cannot leave stale audit
   data. Created with <code>EXECUTE PROCEDURE</code> (compatible with every PostgreSQL
   in the supported matrix) and a plain <code>CREATE TRIGGER</code>.</li>
-<li><code>timetable.resolve_secret(p_name TEXT, p_client TEXT, p_key TEXT)
-  RETURNS TEXT</code> — <code>LANGUAGE plpgsql</code>, <code>SECURITY DEFINER</code>, <code>STRICT</code>,
+<li><code>timetable.resolve_secret(p_name TEXT, p_client TEXT, p_key TEXT) RETURNS TEXT</code> — <code>LANGUAGE plpgsql</code>, <code>SECURITY DEFINER</code>, <code>STRICT</code>,
   <code>STABLE</code>, <code>SET search_path = pg_catalog, timetable</code>. The pgcrypto lookup
   and the decrypt call live in dynamic SQL. The function locates the
   extension's schema at call time from <code>pg_catalog.pg_extension</code> /
@@ -1668,8 +1665,7 @@ contract in the spec.</p>
 <li>The owning role (the scheduler's connection role) can read <code>value_enc</code>
   directly — the key, not the grant model, is the confidentiality boundary.</li>
 <li>No new role is created by the schema. Operators who want a separate
-  secret-administration role must <code>GRANT INSERT, UPDATE, DELETE ON
-  timetable.secret TO admin_role</code> themselves; this is an operator step,
+  secret-administration role must <code>GRANT INSERT, UPDATE, DELETE ON timetable.secret TO admin_role</code> themselves; this is an operator step,
   not a schema-managed role.</li>
 <li>The scheduler startup check (<code>CheckSecretConfig</code>) calls
   <code>timetable.secret_count()</code> exactly once when the encryption key is unset,
