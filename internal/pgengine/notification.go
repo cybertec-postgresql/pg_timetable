@@ -86,6 +86,7 @@ func (pge *PgEngine) HandleNotifications(ctx context.Context) {
 	conn, err := pge.ConfigDb.Acquire(ctx)
 	if err != nil {
 		pge.l.WithError(err).Error()
+		return
 	}
 	defer conn.Release()
 	for {

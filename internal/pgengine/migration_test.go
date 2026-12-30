@@ -18,6 +18,20 @@ import (
 //go:embed sql/migrations/00000.sql
 var initialsql string
 
+func TestMigrationsAcquireError(t *testing.T) {
+	initmockdb(t)
+	pge := pgengine.NewDB(mockPool, "pgengine_unit_test")
+	defer mockPool.Close()
+	ctx := context.Background()
+	assert.NotPanics(t, func() {
+		assert.Error(t, pge.MigrateDb(ctx), "Should fail in pgxmock Acquire()")
+	})
+	assert.NotPanics(t, func() {
+		_, err := pge.CheckNeedMigrateDb(ctx)
+		assert.Error(t, err, "Should fail in pgxmock Acquire()")
+	})
+}
+
 func TestMigrations(t *testing.T) {
 	container, cleanup := testutils.SetupPostgresContainer(t)
 	defer cleanup()

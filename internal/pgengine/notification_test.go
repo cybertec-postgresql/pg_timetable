@@ -59,3 +59,12 @@ func TestHandleNotifications(t *testing.T) {
 	assert.NoError(t, err)
 	notifyAndCheck(ctx, pge.ConfigDb, pge, t, pge.ClientName)
 }
+
+func TestHandleNotificationsAcquireError(t *testing.T) {
+	initmockdb(t)
+	pge := pgengine.NewDB(mockPool, "pgengine_unit_test")
+	defer mockPool.Close()
+	assert.NotPanics(t, func() {
+		pge.HandleNotifications(context.Background())
+	}, "Should return when pgxmock Acquire() fails")
+}

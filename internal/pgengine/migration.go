@@ -20,10 +20,10 @@ func (pge *PgEngine) MigrateDb(ctx context.Context) error {
 	}
 	pge.l.Info("Upgrading database...")
 	conn, err := pge.ConfigDb.Acquire(ctx)
-	defer conn.Release()
 	if err != nil {
 		return err
 	}
+	defer conn.Release()
 	return m.Migrate(ctx, conn.Conn())
 }
 
@@ -36,10 +36,10 @@ func (pge *PgEngine) CheckNeedMigrateDb(ctx context.Context) (bool, error) {
 	pge.l.Debug("Check need of upgrading database...")
 	ctx = log.WithLogger(ctx, pge.l)
 	conn, err := pge.ConfigDb.Acquire(ctx)
-	defer conn.Release()
 	if err != nil {
 		return false, err
 	}
+	defer conn.Release()
 	return m.NeedUpgrade(ctx, conn.Conn())
 }
 
