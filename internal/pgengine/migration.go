@@ -198,6 +198,12 @@ var Migrations func() migrator.Option = func() migrator.Option {
 				return ExecuteMigrationScript(ctx, tx, "00901.sql")
 			},
 		},
+		&migrator.Migration{
+			Name: "00905 Fix Sundays and clock changes in timetable.cron_runs",
+			Func: func(ctx context.Context, tx pgx.Tx) error {
+				return ExecuteMigrationScript(ctx, tx, "00905.sql")
+			},
+		},
 
 		// &migrator.Migration{
 		// 	Name: "000XX Short description of a migration",

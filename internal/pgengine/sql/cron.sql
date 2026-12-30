@@ -104,7 +104,7 @@ CREATE OR REPLACE FUNCTION timetable.cron_days(
     )
     SELECT ts
     FROM gend JOIN ad ON date_part('day', gend.ts) = ad.ad
-    WHERE extract(dow from ts)=ANY(allowed_week_days)
+    WHERE date_part('dow', ts) = ANY(allowed_week_days) OR date_part('isodow', ts) = ANY(allowed_week_days)
 $$ LANGUAGE SQL STRICT;
 
 CREATE OR REPLACE FUNCTION timetable.cron_times(
@@ -122,12 +122,14 @@ CREATE OR REPLACE FUNCTION timetable.cron_runs(
     from_ts timestamp with time zone, 
     cron text
 ) RETURNS SETOF timestamptz AS $$
-    SELECT cd + ct
+    SELECT ts
     FROM
         timetable.cron_split_to_arrays(cron) a,
         timetable.cron_times(a.hours, a.mins) ct CROSS JOIN
-        timetable.cron_days(from_ts, a.months, a.days, a.dow) cd
-    WHERE cd + ct > from_ts
+        timetable.cron_days(from_ts, a.months, a.days, a.dow) cd,
+        -- add as local time: cd + ct is an hour off when the clock changes that day
+        CAST(cd::date + ct AS timestamptz) ts
+    WHERE ts > from_ts AND ts::time = ct -- skip times the clock jumps over
     ORDER BY 1 ASC;
 $$ LANGUAGE SQL STRICT;
 

@@ -68,6 +68,16 @@ BEGIN
     ASSERT (SELECT min(r) FROM timetable.cron_runs('2024-01-15 12:00+00', '0 12 * * *') r) = '2024-01-16 12:00+00';
     ASSERT (SELECT count(*) FROM timetable.cron_runs('2024-01-15 10:00+00', '0 12 1 1 *')) = 1;
 
+    ASSERT (SELECT min(r) FROM timetable.cron_runs('2024-01-15 10:00+00', '0 12 * * 0') r) = '2024-01-21 12:00+00', 'Sunday as 0';
+    ASSERT (SELECT min(r) FROM timetable.cron_runs('2024-01-15 10:00+00', '0 12 * * 7') r) = '2024-01-21 12:00+00', 'Sunday as 7';
+
+    -- clocks go forward on 2024-03-10 at 02:00 and back on 2024-11-03 at 02:00
+    SET LOCAL timezone TO 'America/New_York';
+    ASSERT (SELECT min(r) FROM timetable.cron_runs('2024-03-09 12:00', '0 5 * * *') r) = '2024-03-10 05:00-04';
+    ASSERT (SELECT min(r) FROM timetable.cron_runs('2024-11-02 12:00', '0 5 * * *') r) = '2024-11-03 05:00-05';
+    ASSERT (SELECT min(r) FROM timetable.cron_runs('2024-03-09 12:00', '30 2 * * *') r) = '2024-03-11 02:30-04', 'skipped hour';
+    SET LOCAL timezone TO 'UTC';
+
     ASSERT timetable.next_run('* * * * *') BETWEEN now() AND now() + INTERVAL '1 minute';
     ASSERT timetable.next_run(NULL) IS NULL;
 END;
