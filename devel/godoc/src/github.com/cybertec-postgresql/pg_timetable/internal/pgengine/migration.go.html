@@ -77,10 +77,10 @@
 <span id="L20" class="ln">    20  </span>	}
 <span id="L21" class="ln">    21  </span>	pge.l.Info(&#34;Upgrading database...&#34;)
 <span id="L22" class="ln">    22  </span>	conn, err := pge.ConfigDb.Acquire(ctx)
-<span id="L23" class="ln">    23  </span>	defer conn.Release()
-<span id="L24" class="ln">    24  </span>	if err != nil {
-<span id="L25" class="ln">    25  </span>		return err
-<span id="L26" class="ln">    26  </span>	}
+<span id="L23" class="ln">    23  </span>	if err != nil {
+<span id="L24" class="ln">    24  </span>		return err
+<span id="L25" class="ln">    25  </span>	}
+<span id="L26" class="ln">    26  </span>	defer conn.Release()
 <span id="L27" class="ln">    27  </span>	return m.Migrate(ctx, conn.Conn())
 <span id="L28" class="ln">    28  </span>}
 <span id="L29" class="ln">    29  </span>
@@ -93,10 +93,10 @@
 <span id="L36" class="ln">    36  </span>	pge.l.Debug(&#34;Check need of upgrading database...&#34;)
 <span id="L37" class="ln">    37  </span>	ctx = log.WithLogger(ctx, pge.l)
 <span id="L38" class="ln">    38  </span>	conn, err := pge.ConfigDb.Acquire(ctx)
-<span id="L39" class="ln">    39  </span>	defer conn.Release()
-<span id="L40" class="ln">    40  </span>	if err != nil {
-<span id="L41" class="ln">    41  </span>		return false, err
-<span id="L42" class="ln">    42  </span>	}
+<span id="L39" class="ln">    39  </span>	if err != nil {
+<span id="L40" class="ln">    40  </span>		return false, err
+<span id="L41" class="ln">    41  </span>	}
+<span id="L42" class="ln">    42  </span>	defer conn.Release()
 <span id="L43" class="ln">    43  </span>	return m.NeedUpgrade(ctx, conn.Conn())
 <span id="L44" class="ln">    44  </span>}
 <span id="L45" class="ln">    45  </span>
