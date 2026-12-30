@@ -1247,3 +1247,21 @@ func TestCreateChainFromYamlErrors(t *testing.T) {
 		assert.NoError(t, mockPool.ExpectationsWereMet())
 	})
 }
+
+func TestParseYamlFileReadsEveryDocument(t *testing.T) {
+	file := createTempYamlFile(t, `chains:
+  - name: first
+    tasks:
+      - command: SELECT 1
+---
+chains:
+  - name: second
+    tasks:
+      - command: SELECT 2`)
+	defer removeTempFile(t, file)
+
+	cfg, err := pgengine.ParseYamlFile(file)
+	require.NoError(t, err)
+	require.Len(t, cfg.Chains, 2)
+	assert.Equal(t, "second", cfg.Chains[1].ChainName)
+}

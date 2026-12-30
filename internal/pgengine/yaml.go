@@ -1,9 +1,11 @@
 package pgengine
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -275,8 +277,17 @@ func ParseYamlFile(filePath string) (*YamlConfig, error) {
 
 	// Parse YAML
 	var config YamlConfig
-	if err := yaml.Unmarshal(data, &config); err != nil {
-		return nil, fmt.Errorf("failed to parse YAML: %w", err)
+	decoder := yaml.NewDecoder(bytes.NewReader(data))
+	for {
+		var document YamlConfig
+		err := decoder.Decode(&document)
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("failed to parse YAML: %w", err)
+		}
+		config.Chains = append(config.Chains, document.Chains...)
 	}
 
 	// Set defaults and validate
