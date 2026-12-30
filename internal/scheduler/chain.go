@@ -77,7 +77,10 @@ func (sch *Scheduler) processAsyncChain(ctx context.Context, chainSignal ChainSi
 			}
 		}()
 	case "STOP":
-		if cancel, ok := sch.activeChains[chainSignal.ConfigID]; ok {
+		sch.activeChainMutex.Lock()
+		cancel, ok := sch.activeChains[chainSignal.ConfigID]
+		sch.activeChainMutex.Unlock()
+		if ok {
 			cancel()
 			return nil
 		}
@@ -127,16 +130,21 @@ func (sch *Scheduler) deleteActiveChain(id int) {
 }
 
 func (sch *Scheduler) terminateChains() {
+	sch.activeChainMutex.Lock()
 	for id, cancel := range sch.activeChains {
 		sch.l.WithField("chain", id).Debug("Terminating chain...")
 		cancel()
 	}
+	sch.activeChainMutex.Unlock()
 	for {
 		time.Sleep(1 * time.Second) // give some time to terminate chains gracefully
-		if len(sch.activeChains) == 0 {
+		sch.activeChainMutex.Lock()
+		remaining := len(sch.activeChains)
+		sch.activeChainMutex.Unlock()
+		if remaining == 0 {
 			return
 		}
-		sch.l.Debugf("Still active chains running: %d", len(sch.activeChains))
+		sch.l.Debugf("Still active chains running: %d", remaining)
 	}
 }
 

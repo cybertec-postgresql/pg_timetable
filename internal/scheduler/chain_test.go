@@ -25,6 +25,32 @@ func TestSchedulerExclusiveLocking(*testing.T) {
 	sch.Unlock(false)
 }
 
+func TestTerminateChainsConcurrentWithActiveChainUpdates(t *testing.T) {
+	mock, err := pgxmock.NewPool()
+	assert.NoError(t, err)
+	pge := pgengine.NewDB(mock, "scheduler_unit_test")
+	sch := New(pge, log.Init(config.LoggingOpts{LogLevel: "panic", LogDBLevel: "none"}), otel.NewNoop())
+	stop := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for id := 0; ; id++ {
+			select {
+			case <-stop:
+				return
+			default:
+			}
+			sch.addActiveChain(id, func() {})
+			sch.deleteActiveChain(id)
+		}
+	}()
+	time.Sleep(10 * time.Millisecond)
+	sch.terminateChains()
+	close(stop)
+	wg.Wait()
+}
+
 func TestAsyncChains(t *testing.T) {
 	mock, err := pgxmock.NewPool()
 	assert.NoError(t, err)
