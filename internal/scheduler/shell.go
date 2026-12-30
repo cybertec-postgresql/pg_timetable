@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"os/exec"
+	"runtime"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/cybertec-postgresql/pg_timetable/internal/pgengine"
@@ -17,10 +19,19 @@ type commander interface {
 
 type realCommander struct{}
 
+// time given to a cancelled program to exit on SIGTERM before it is killed
+const programWaitDelay = 5 * time.Second
+
 // CombinedOutput executes program command and returns combined stdout and stderr
 func (c realCommander) CombinedOutput(ctx context.Context, command string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, command, args...)
 	cmd.Stdin = nil
+	if runtime.GOOS != "windows" { // no SIGTERM there, keep the default kill
+		cmd.Cancel = func() error {
+			time.AfterFunc(programWaitDelay, func() { _ = cmd.Process.Kill() })
+			return cmd.Process.Signal(syscall.SIGTERM)
+		}
+	}
 	return cmd.CombinedOutput()
 }
 

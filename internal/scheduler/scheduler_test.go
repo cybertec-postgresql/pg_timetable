@@ -121,3 +121,60 @@ func TestRun(t *testing.T) {
 	assert.True(t, sch.IsReady())
 	assert.Equal(t, ShutdownStatus, sch.Run(context.Background()))
 }
+
+func TestRunTermination(t *testing.T) {
+	container, cleanup := testutils.SetupPostgresContainer(t)
+	defer cleanup()
+	pge := container.Engine
+
+	tests := []struct {
+		name            string
+		shutdownTimeout int
+		finished        bool
+	}{
+		{"running chain finishes within shutdown timeout", 30, true},
+		{"running chain is aborted and logged without shutdown timeout", 0, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			var chainID int
+			require.NoError(t, pge.ConfigDb.QueryRow(ctx, `
+				INSERT INTO timetable.chain(chain_name) VALUES ($1) RETURNING chain_id`, tc.name).Scan(&chainID))
+			_, err := pge.ConfigDb.Exec(ctx, `
+				INSERT INTO timetable.task(chain_id, task_order, kind, command)
+				VALUES ($1, 1, 'SQL', 'SELECT pg_sleep(2)')`, chainID)
+			require.NoError(t, err)
+
+			pge.Resource.ShutdownTimeout = tc.shutdownTimeout
+			sch := New(pge, log.Init(config.LoggingOpts{LogLevel: "panic", LogDBLevel: "none"}), otel.NewNoop())
+			require.NoError(t, sch.StartChain(ctx, chainID))
+			runCtx, cancel := context.WithCancel(ctx)
+			defer cancel()
+			status := make(chan RunStatus)
+			go func() { status <- sch.Run(runCtx) }()
+
+			count := func(sql string, args ...any) (n int) {
+				assert.NoError(t, pge.ConfigDb.QueryRow(ctx, sql, args...).Scan(&n))
+				return
+			}
+			require.Eventually(t, func() bool {
+				return count("SELECT count(*) FROM pg_stat_activity WHERE state = 'active' AND query = 'SELECT pg_sleep(2)'") == 1
+			}, 10*time.Second, 50*time.Millisecond)
+			cancel()
+			select {
+			case st := <-status:
+				assert.Equal(t, ContextCancelledStatus, st)
+			case <-time.After(20 * time.Second):
+				t.Fatal("scheduler did not terminate")
+			}
+			assert.False(t, sch.IsReady())
+			assert.Zero(t, count("SELECT count(*) FROM timetable.active_chain WHERE chain_id = $1", chainID))
+
+			var returnCode int
+			require.NoError(t, pge.ConfigDb.QueryRow(ctx,
+				"SELECT returncode FROM timetable.execution_log WHERE chain_id = $1", chainID).Scan(&returnCode))
+			assert.Equal(t, tc.finished, returnCode == 0)
+		})
+	}
+}
